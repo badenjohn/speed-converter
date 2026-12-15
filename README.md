@@ -25,7 +25,7 @@
 
 ## Overview
 
-Speed Converter is a C# console application for converting between common network transfer rate units. The initial implementation converts megabits per second (Mbps) to megabytes per second (MB/s), and vice versa.
+Speed Converter is a C# console application for converting between common network transfer rate units. The current implementation converts megabits per second (Mbps) to megabytes per second (MB/s), and vice versa.
 
 The project is an evolving foundation for a more general data and transfer rate converter. Support for additional units, improved input handling and a reusable conversion engine is planned.
 
@@ -34,6 +34,7 @@ The project is an evolving foundation for a more general data and transfer rate 
 - Bidirectional conversion between Mbps and MB/s.
 - Menu-based command-line interface.
 - Basic validation for non-numeric and negative inputs.
+- Returns to the menu after invalid selections.
 - No third-party runtime dependencies.
 
 ## Getting started
@@ -72,7 +73,7 @@ dotnet build src/SpeedConverter/SpeedConverter.csproj --configuration Release
 Choose a conversion from the menu, then enter a non-negative numeric value.
 
 ```text
-=== Speed Converter ===
+=== Speed Converter v0.1.1 ===
 1. Convert Mbps to MB/s
 2. Convert MB/s to Mbps
 3. Exit
@@ -86,13 +87,11 @@ Select an option:
 SELECTED: Convert Mbps to MB/s
 Enter your internet speed in Mbps:
 100
-Input is valid
-
 Internet speed: 100 Mbps
 Download speed: 12.5 MB/s
 ```
 
-After each conversion, the menu is displayed again. Select option 3 to exit. Numeric input and output follow the system's culture settings.
+After each conversion or invalid input, the menu is displayed again. Select option 3 to exit. Numeric input and output follow the system's culture settings.
 
 ### Conversion reference
 
@@ -105,12 +104,20 @@ One byte contains eight bits. Using decimal SI prefixes, converting between mega
 
 These results represent equivalent theoretical rates, not measured download performance. Network and protocol overhead can affect real-world throughput.
 
+## Known limitations
+
+Non-finite speed inputs (`NaN` and positive infinity) can pass validation, and sufficiently large results may overflow. End-of-input may cause the menu to repeat indefinitely. These issues are planned for a future update.
+
 ## Roadmap
 
 - [x] Initial Mbps and MB/s conversion.
 - [x] Basic input validation and menu.
 - [x] Continuous menu with retry and exit handling.
-- [ ] Separate conversion logic from console input/output.
+- [x] Reusable menu display and input parsing functions.
+- [x] Switch-based menu selection and guard clauses.
+- [ ] Organise local functions outside the main loop.
+- [ ] Handle end-of-input and centralise input validation.
+- [ ] Extract conversion arithmetic into methods and introduce a dedicated conversion class.
 - [ ] Support additional rate units (Kbps, KB/s, Gbps, GB/s and beyond).
 - [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
 - [ ] Improve numeric precision and reject non-finite values.
@@ -139,6 +146,8 @@ speed-converter/
 The [implementation retrospective](docs/retrospective.md) records the current design, limitations and suggested next steps.
 
 ## Releases
+
+See the [v0.1.1 release notes](docs/releases/v0.1.1.md) for the refactoring changes.
 
 The Release workflow builds, smoke-tests and packages all four platforms before publishing a GitHub release. Change `VERSION` on `main` to a new semantic version (for example, `0.2.0`), push a `vMAJOR.MINOR.PATCH` tag, or run the Release workflow manually with a new version. The workflow refuses to overwrite an existing release or move an existing tag. The separate Build workflow continues to check pushes and pull requests.
 
