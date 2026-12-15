@@ -1,0 +1,169 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      number: ${{ steps.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release version
+        id: version
+        shell: bash
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Releases must originate from main or a version tag." >&2
+            exit 1
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$MANUAL_VERSION"
+          else
+            tag="v$(cat VERSION)"
+          fi
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            if [[ "$(git rev-list -n 1 "$tag")" != "$(git rev-parse HEAD)" ]]; then
+              echo "Tag already points to another commit." >&2
+              exit 1
+            fi
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "number=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+            executable: SpeedConverter.exe
+          - rid: linux-x64
+            runner: ubuntu-latest
+            executable: SpeedConverter
+          - rid: osx-arm64
+            runner: macos-15
+            executable: SpeedConverter
+          - rid: osx-x64
+            runner: macos-15-intel
+            executable: SpeedConverter
+    runs-on: ${{ matrix.runner }}
+    env:
+      RID: ${{ matrix.rid }}
+      EXECUTABLE: ${{ matrix.executable }}
+      VERSION: ${{ needs.prepare.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish self-contained executable
+        shell: bash
+        run: |
+          dotnet publish src/SpeedConverter/SpeedConverter.csproj \
+            --configuration Release --runtime "$RID" --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=None -p:DebugSymbols=false -p:Version="$VERSION" \
+            --output publish
+      - name: Smoke test the published executable
+        shell: bash
+        run: |
+          output=$(printf '1\n96\n2\n25\n3\n' | "./publish/$EXECUTABLE")
+          printf '%s\n' "$output"
+          grep -F 'Download speed: 12 MB/s' <<< "$output"
+          grep -F 'Internet speed: 200 Mbps' <<< "$output"
+          grep -F 'Exiting program...' <<< "$output"
+          invalid=$(printf '1\n-1\n2\nabc\n3\n' | "./publish/$EXECUTABLE")
+          test "$(grep -cF 'Input is invalid' <<< "$invalid")" -eq 2
+      - name: Prepare package
+        shell: bash
+        run: |
+          mkdir -p package assets
+          cp "publish/$EXECUTABLE" LICENSE package/
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path package/* -DestinationPath "assets/SpeedConverter-$env:RID.zip"
+      - name: Package Linux and macOS builds
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x "package/$EXECUTABLE"
+          tar -czf "assets/SpeedConverter-$RID.tar.gz" -C package .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-converter-${{ matrix.rid }}
+          path: assets/SpeedConverter-*
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: speed-converter-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: sha256sum SpeedConverter-* > SHA256SUMS.txt
+      - name: Publish GitHub release
+        shell: bash
+        run: |
+          git fetch --tags
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            if [[ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]]; then
+              echo "Tag points to a different commit." >&2
+              exit 1
+            fi
+          else
+            git tag "$TAG" "$(git rev-parse HEAD)"
+            git push origin "refs/tags/$TAG"
+          fi
+          gh release create "$TAG" release-assets/* \
+            --verify-tag --title "Speed Converter $TAG" --generate-notes

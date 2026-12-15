@@ -11,6 +11,7 @@
 <p align="center">
   <img src="assets/badge-csharp.svg" alt="Language: C#">
   <img src="assets/badge-dotnet.svg" alt="Framework: .NET 10">
+  <a href="https://github.com/badenjohn/speed-converter/releases/latest"><img src="https://img.shields.io/github/v/release/badenjohn/speed-converter?label=Download&style=flat-square&color=2bbc8a" alt="Download latest release"></a>
 </p>
 
 <p align="center">
@@ -36,6 +37,23 @@ The project is an evolving foundation for a more general data and transfer rate 
 - No third-party runtime dependencies.
 
 ## Getting started
+
+### Download a build
+
+Download the appropriate archive from the [latest release](https://github.com/badenjohn/speed-converter/releases/latest) and extract it. The builds are self-contained; a separate .NET installation is not required on supported systems.
+
+| Platform | Archive |
+| --- | --- |
+| Windows (x64) | `SpeedConverter-win-x64.zip` |
+| Linux (x64) | `SpeedConverter-linux-x64.tar.gz` |
+| macOS (Apple Silicon) | `SpeedConverter-osx-arm64.tar.gz` |
+| macOS (Intel) | `SpeedConverter-osx-x64.tar.gz` |
+
+On Windows, run `SpeedConverter.exe` from PowerShell or Command Prompt. On Linux and macOS, open a terminal in the extracted directory and run `./SpeedConverter`. Linux requires the native system dependencies supported by .NET 10. Builds are not distributed with an installer or Developer ID/Authenticode signing certificate; your operating system may display a security warning.
+
+Each release includes `SHA256SUMS.txt` to verify the downloaded archives. On Linux, use `sha256sum -c SHA256SUMS.txt` (with all four archives present); on macOS use `shasum -a 256 -c SHA256SUMS.txt`. On Windows, use `Get-FileHash .\\SpeedConverter-win-x64.zip -Algorithm SHA256` and compare with the matching entry.
+
+### Build from source
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). From the root of the repository, run:
 
@@ -74,7 +92,7 @@ Internet speed: 100 Mbps
 Download speed: 12.5 MB/s
 ```
 
-The current application performs one conversion per run and then exits. To convert another value, run the application again. Numeric input and output follow the system's culture settings.
+After each conversion, the menu is displayed again. Select option 3 to exit. Numeric input and output follow the system's culture settings.
 
 ### Conversion reference
 
@@ -103,7 +121,9 @@ These results represent equivalent theoretical rates, not measured download perf
 
 ```text
 speed-converter/
-├── .github/workflows/build.yml
+├── .github/workflows/
+│   ├── build.yml
+│   └── release.yml
 ├── assets/
 ├── docs/
 │   └── retrospective.md
@@ -112,10 +132,15 @@ speed-converter/
 │   └── SpeedConverter.csproj
 ├── .gitignore
 ├── LICENSE
-└── README.md
+├── README.md
+└── VERSION
 ```
 
 The [implementation retrospective](docs/retrospective.md) records the current design, limitations and suggested next steps.
+
+## Releases
+
+The Release workflow builds, smoke-tests and packages all four platforms before publishing a GitHub release. Change `VERSION` on `main` to a new semantic version (for example, `0.2.0`), push a `vMAJOR.MINOR.PATCH` tag, or run the Release workflow manually with a new version. The workflow refuses to overwrite an existing release or move an existing tag. The separate Build workflow continues to check pushes and pull requests.
 
 ## Licence
 
