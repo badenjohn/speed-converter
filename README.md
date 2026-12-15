@@ -91,7 +91,7 @@ These results represent equivalent theoretical rates, not measured download perf
 
 - [x] Initial Mbps and MB/s conversion.
 - [x] Basic input validation and menu.
-- [ ] Continuous menu with retry and exit handling.
+- [x] Continuous menu with retry and exit handling.
 - [ ] Separate conversion logic from console input/output.
 - [ ] Support additional rate units (Kbps, KB/s, Gbps, GB/s and beyond).
 - [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
