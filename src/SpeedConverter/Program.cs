@@ -1,104 +1,110 @@
-// Initialise the loop control variable to keep the application running.
+// Controls the main application loop.
 bool isRunning = true;
 
-// Repeatedly display the menu and process user selections
-// until the application is terminated.
+// Repeatedly display the menu and process user selections.
 while (isRunning)
 {
-    // Display the application title and available conversion options.
-    Console.WriteLine("=== Speed Converter ===");
-    Console.WriteLine("1. Convert Mbps to MB/s");
-    Console.WriteLine("2. Convert MB/s to Mbps");
-    Console.WriteLine("3. Exit");
+    DisplayMenu();
 
-    // Prompt the user to select a menu option.
     Console.WriteLine("\nSelect an option: ");
 
-    // Parse the menu selection as an integer and determine whether
-    // the conversion was successful.
-    bool isOptionValid = int.TryParse(Console.ReadLine(), out int selectedOption);
+    // Attempt to parse the user's menu selection as an integer.
+    bool isOptionValid = TryReadOption(out int selectedOption);
 
-    // Guard clause: terminate execution if the menu input is not an integer.
+    // Reject invalid input and return to the main menu.
     if (!isOptionValid)
     {
         Console.WriteLine("Invalid menu input.");
-        return;
+        continue;
     }
 
-    // Option 1: Convert megabits per second (Mbps) to megabytes per second (MB/s).
-    if (selectedOption == 1)
+    // Execute the appropriate operation based on the selected menu option.
+    switch (selectedOption)
     {
-        // Confirm the selected conversion option.
-        Console.WriteLine("SELECTED: Convert Mbps to MB/s");
-
-        // Request and parse the user's internet speed in Mbps.
-        Console.WriteLine("Enter your internet speed in Mbps: ");
-        bool isValid = float.TryParse(Console.ReadLine(), out float mbpsSpeed);
-
-        // Reject non-numerical and negative values before performing the conversion.
-        if (isValid && mbpsSpeed >= 0)
+        // Convert megabits per second to megabytes per second.
+        case 1:
         {
-            // Confirm successful input validation and display the original speed.
-            Console.WriteLine("Input is valid\n");
+            Console.WriteLine("SELECTED: Convert Mbps to MB/s");
+
+            Console.WriteLine("Enter your internet speed in Mbps:");
+            bool isValid = TryReadSpeed(out float mbpsSpeed);
+
+            // Reject unsuccessful parsing and negative speed values.
+            if (!isValid || mbpsSpeed < 0)
+            {
+                Console.WriteLine("Input is invalid.");
+                continue;
+            }
+
             Console.WriteLine($"Internet speed: {mbpsSpeed} Mbps");
 
-            // One byte consists of eight bits; divide by eight
-            // to convert megabits per second to megabytes per second.
+            // One byte contains eight bits, so divide by eight.
             float megabytesPerSecond = mbpsSpeed / 8;
 
-            // Display the converted download speed in MB/s.
-            Console.WriteLine($"Download speed: {megabytesPerSecond} MB/s");
-        }
-        else
-        {
-            // Inform the user that the supplied speed is invalid.
-            Console.WriteLine("Input is invalid");
-        }
-    }
-
-    // Option 2: Convert megabytes per second (MB/s) to megabits per second (Mbps).
-    else if (selectedOption == 2)
-    {
-        // Confirm the selected conversion option.
-        Console.WriteLine("SELECTED: Convert MB/s to Mbps");
-
-        // Request and parse the user's internet speed in MB/s.
-        Console.WriteLine("Enter your internet speed in MB/s: ");
-        bool isValid = float.TryParse(Console.ReadLine(), out float megabytesPerSecond);
-
-        // Reject non-numerical and negative values before performing the conversion.
-        if (isValid && megabytesPerSecond >= 0)
-        {
-            // Display the original download speed in MB/s.
             Console.WriteLine($"Download speed: {megabytesPerSecond} MB/s");
 
-            // One byte consists of eight bits; multiply by eight
-            // to convert megabytes per second to megabits per second.
-            float megabitsPerSecond = megabytesPerSecond * 8;
-
-            // Display the converted internet speed in Mbps.
-            Console.WriteLine($"Internet speed: {megabitsPerSecond} Mbps");
+            break;
         }
-        else
+
+        // Convert megabytes per second to megabits per second.
+        case 2:
         {
-            // Inform the user that the supplied speed is invalid.
-            Console.WriteLine("Input is invalid");
+            Console.WriteLine("SELECTED: Convert MB/s to Mbps");
+
+            Console.WriteLine("Enter your speed in MB/s:");
+            bool isValid = TryReadSpeed(out float megabytesPerSecond);
+
+            // Reject unsuccessful parsing and negative speed values.
+            if (!isValid || megabytesPerSecond < 0)
+            {
+                Console.WriteLine("Input is invalid.");
+                continue;
+            }
+
+            Console.WriteLine($"Download speed: {megabytesPerSecond} MB/s");
+
+            // One byte contains eight bits, so multiply by eight.
+            float mbpsSpeed = megabytesPerSecond * 8;
+
+            Console.WriteLine($"Internet speed: {mbpsSpeed} Mbps");
+
+            break;
         }
+
+        // Terminate the application.
+        case 3:
+            Console.WriteLine("Exiting program...");
+            return;
+
+        // Handle integer selections outside the supported menu options.
+        default:
+            Console.WriteLine("Invalid menu option.");
+            break;
     }
 
-    // Option 3: Terminate the application normally.
-    else if (selectedOption == 3)
+    // Displays the application title and available conversion options.
+    static void DisplayMenu()
     {
-        // Display an exit message before terminating execution.
-        Console.WriteLine("Exiting program...");
-        return;
+        Console.WriteLine("=== Speed Converter v0.1.1 ===");
+        Console.WriteLine("1. Convert Mbps to MB/s");
+        Console.WriteLine("2. Convert MB/s to Mbps");
+        Console.WriteLine("3. Exit");
     }
 
-    // Handle integer selections outside the supported menu options.
-    else
+    // Reads a menu selection and returns whether parsing succeeded.
+    // The parsed integer is supplied through the output parameter.
+    static bool TryReadOption(out int option)
     {
-        Console.WriteLine("Invalid menu option.");
+        bool isOptionValid = int.TryParse(Console.ReadLine(), out option);
+        return isOptionValid;
     }
 
-    // Return to the beginning of the loop to display the menu again.
+    // Provides reusable input parsing for both conversion options.
+    // Returns whether parsing succeeded and supplies the parsed speed
+    // through the output parameter.
+    static bool TryReadSpeed(out float speed)
+    {
+        bool isValid = float.TryParse(Console.ReadLine(), out speed);
+        return isValid;
+    }
 }
