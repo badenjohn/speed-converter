@@ -28,7 +28,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       number: ${{ steps.version.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Validate release version
@@ -89,8 +89,8 @@ jobs:
       EXECUTABLE: ${{ matrix.executable }}
       VERSION: ${{ needs.prepare.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Publish self-contained executable
@@ -167,7 +167,7 @@ jobs:
         run: |
           chmod +x "package/$EXECUTABLE"
           tar -czf "assets/SpeedConverter-$RID.tar.gz" -C package .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: speed-converter-${{ matrix.rid }}
           path: assets/SpeedConverter-*
@@ -182,10 +182,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.prepare.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           pattern: speed-converter-*
           path: release-assets
