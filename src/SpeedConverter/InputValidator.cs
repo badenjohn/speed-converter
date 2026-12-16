@@ -9,15 +9,15 @@ public static class InputValidator
     }
 
     // Attempt to parse and validate the user's numerical speed.
-    public static bool TryReadSpeed(out float speed)
+    public static bool TryReadSpeed(out double speed)
     {
-        return float.TryParse(Console.ReadLine(), out speed)
-            && float.IsFinite(speed)
+        return double.TryParse(Console.ReadLine(), out speed)
+            && double.IsFinite(speed)
             && speed >= 0;
     }
 
-// Read and validate the user's continuation response.
-public static bool ReadContinueResponse()
+    // Read and validate the user's continuation response.
+    public static bool ReadContinueResponse()
     {
         while (true)
         {
@@ -34,6 +34,17 @@ public static bool ReadContinueResponse()
 
             Console.WriteLine("Invalid input. Please enter Y or N.");
         }
+    }
+
+    // Read and validate the user's selected speed unit.
+    public static bool TryReadSpeedUnit(out SpeedUnit unit)
+    {
+        bool isValid = int.TryParse(
+            Console.ReadLine(), out int selectedUnit);
+
+        unit = (SpeedUnit)selectedUnit;
+
+        return isValid && Enum.IsDefined(unit);
     }
 
 }

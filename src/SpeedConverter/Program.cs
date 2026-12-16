@@ -4,7 +4,6 @@ bool isRunning = true;
 
 while (isRunning)
 {
-    // Display the application menu.
     Menu.DisplayMenu();
 
     // Read and validate the selected menu option.
@@ -14,67 +13,79 @@ while (isRunning)
         continue;
     }
 
-    switch (selectedOption)
+    switch ((Menu.MenuOption)selectedOption)
     {
-        case 1:
-        {
-            Console.WriteLine("SELECTED: Convert Mbps to MB/s");
-            Console.WriteLine("Enter your internet speed in Mbps:");
-
-            if (!InputValidator.TryReadSpeed(out float mbpsSpeed))
+        case Menu.MenuOption.Convert:
             {
-                Console.WriteLine("Input is invalid.");
-                continue;
+                // Request the source unit.
+                Console.WriteLine("\nSelect your source unit:");
+                Menu.DisplaySpeedUnits();
+
+                if (!InputValidator.TryReadSpeedUnit(out SpeedUnit sourceUnit))
+                {
+                    Console.WriteLine("Invalid source unit.");
+                    continue;
+                }
+
+                // Request the numerical speed.
+                Console.WriteLine("\nEnter your speed:");
+
+                if (!InputValidator.TryReadSpeed(out double speed))
+                {
+                    Console.WriteLine("Invalid speed.");
+                    continue;
+                }
+
+                // Request the target unit.
+                Console.WriteLine("\nSelect your target unit:");
+                Menu.DisplaySpeedUnits();
+
+                if (!InputValidator.TryReadSpeedUnit(out SpeedUnit targetUnit))
+                {
+                    Console.WriteLine("Invalid target unit.");
+                    continue;
+                }
+
+                // Delegate the calculation to the conversion engine.
+                double result = SpeedConv.Convert(
+                    speed,
+                    sourceUnit,
+                    targetUnit
+                );
+
+                // Reject conversion results that exceed the supported range.
+                if (!double.IsFinite(result))
+                {
+                    Console.WriteLine("Invalid conversion result.");
+                    continue;
+                }
+
+                // Display the original speed and converted result.
+                Menu.DisplayResult(speed, sourceUnit, result, targetUnit);
+
+                break;
             }
 
-            // Delegate the calculation to the SpeedConverter class.
-            float megabytesPerSecond =
-                SpeedConv.ConvertToMegabytes(mbpsSpeed);
-
-            Console.WriteLine($"Internet speed: {mbpsSpeed} Mbps");
-            Console.WriteLine($"Download speed: {megabytesPerSecond} MB/s");
-
-            break;
-        }
-
-        case 2:
-        {
-            Console.WriteLine("SELECTED: Convert MB/s to Mbps");
-            Console.WriteLine("Enter your speed in MB/s:");
-
-            if (!InputValidator.TryReadSpeed(out float megabytesPerSecond))
+        case Menu.MenuOption.Exit:
             {
-                Console.WriteLine("Input is invalid.");
-                continue;
+                Console.WriteLine("Exiting program...");
+                isRunning = false;
+                break;
             }
-
-            // Delegate the calculation to the SpeedConverter class.
-            float mbpsSpeed =
-                SpeedConv.ConvertToMegabits(megabytesPerSecond);
-
-            Console.WriteLine($"Download speed: {megabytesPerSecond} MB/s");
-            Console.WriteLine($"Internet speed: {mbpsSpeed} Mbps");
-
-            break;
-        }
-
-        case 3:
-            Console.WriteLine("Exiting program...");
-            isRunning = false;
-            break;
 
         default:
-            Console.WriteLine("Invalid menu option.");
-            continue;
+            {
+                Console.WriteLine("Invalid menu option.");
+                continue;
+            }
     }
 
-    // Ask the user if they want to perform another conversion.
+    // Ask whether the user wishes to perform another conversion.
     if (isRunning)
     {
         Menu.DisplayContinuePrompt();
         isRunning = InputValidator.ReadContinueResponse();
 
-        // Clear only an interactive console; automated tests pipe input and output.
         if (!Console.IsOutputRedirected)
         {
             Console.Clear();

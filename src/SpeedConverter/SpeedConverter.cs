@@ -2,15 +2,40 @@ namespace SpeedConverter;
 
 public static class SpeedConv
 {
-    // Convert megabits per second to megabytes per second.
-    public static float ConvertToMegabytes(float mbpsSpeed)
+    public static double Convert(
+        double speed,
+        SpeedUnit sourceUnit,
+        SpeedUnit targetUnit)
     {
-        return mbpsSpeed / 8;
-    }
+        double sourceFactor = GetConversionFactor(sourceUnit);
+        double targetFactor = GetConversionFactor(targetUnit);
 
-    // Convert megabytes per second to megabits per second.
-    public static float ConvertToMegabits(float megabytesPerSecond)
+        return speed * (sourceFactor / targetFactor);
+    }
+    private static double GetConversionFactor(SpeedUnit unit)
     {
-        return megabytesPerSecond * 8;
+        switch (unit)
+        {
+            case SpeedUnit.KilobitsPerSecond:
+                return 1_000;
+
+            case SpeedUnit.MegabitsPerSecond:
+                return 1_000_000;
+
+            case SpeedUnit.GigabitsPerSecond:
+                return 1_000_000_000;
+
+            case SpeedUnit.KilobytesPerSecond:
+                return 8_000;
+
+            case SpeedUnit.MegabytesPerSecond:
+                return 8_000_000;
+
+            case SpeedUnit.GigabytesPerSecond:
+                return 8_000_000_000;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(unit));
+        }
     }
 }
