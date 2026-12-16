@@ -25,16 +25,19 @@
 
 ## Overview
 
-Speed Converter is a C# console application for converting between common network transfer rate units. The current implementation converts megabits per second (Mbps) to megabytes per second (MB/s), and vice versa.
+Speed Converter is a C# console application for converting between common network transfer rate units. The current implementation supports six decimal network transfer rate units: Kbps, Mbps, Gbps, KB/s, MB/s and GB/s. Convert between any source and target unit.
 
-The project is an evolving foundation for a more general data and transfer rate converter. Support for additional units, improved input handling and a reusable conversion engine is planned.
+The project is an evolving foundation for a more general data and transfer rate converter. The generic conversion engine provides a foundation for additional units, data-size conversions and download-time estimation.
 
 ### Current features
 
-- Bidirectional conversion between Mbps and MB/s.
+- Six supported rate units and all 36 source/target combinations.
+- A reusable, enum-driven conversion engine using bits per second as the common reference.
+- Double-precision arithmetic with finite-result validation.
+- Readable unit abbreviations and formatted conversion results.
 - Menu-based command-line interface.
 - Centralised validation rejects non-numeric, negative and non-finite inputs.
-- Returns to the menu after invalid selections.
+- Validates source and target unit choices and returns to the menu after invalid selections.
 - User-controlled continuation prompt and a clean console between conversions.
 - Dedicated menu, validation and conversion classes.
 - No third-party runtime dependencies.
@@ -72,46 +75,56 @@ dotnet build src/SpeedConverter/SpeedConverter.csproj --configuration Release
 
 ## Usage
 
-Choose a conversion from the menu, then enter a non-negative numeric value.
+Choose option 1, select a source unit, enter a finite non-negative speed, then select a target unit.
 
 ```text
-=== Speed Converter v0.1.2 ===
-------------------------
-1. Convert Mbps to MB/s
-2. Convert MB/s to Mbps
-3. Exit
+=== Speed Converter v0.1.3 ===
+1. Convert a speed
+2. Exit
 ```
 
-Example session:
+Available source and target units:
+
+| Option | Unit | Equivalent bits per second |
+| --- | --- | ---: |
+| 1 | Kbps | 1,000 |
+| 2 | Mbps | 1,000,000 |
+| 3 | Gbps | 1,000,000,000 |
+| 4 | KB/s | 8,000 |
+| 5 | MB/s | 8,000,000 |
+| 6 | GB/s | 8,000,000,000 |
+
+Example session: select option 1, source unit 3 (Gbps), enter 1, then select target unit 5 (MB/s).
 
 ```text
-Select an option:
-1
-SELECTED: Convert Mbps to MB/s
-Enter your internet speed in Mbps:
-100
-Internet speed: 100 Mbps
-Download speed: 12.5 MB/s
+=== Conversion Result ===
+-------------------------
+Original speed:  1 Gbps
+Converted speed: 125 MB/s
+-------------------------
 
 Would you like to perform another conversion? (Y/N)
 ```
 
-After each successful conversion, enter Y to return to the menu or N to exit. Invalid menu selections and speeds return to the menu. Select option 3 to exit directly. The interactive console clears after the continuation response. Numeric input and output follow the system's culture settings.
+After each successful conversion, enter Y to return to the menu or N to exit. Invalid menu selections, speeds and unit selections return to the main menu. Select option 2 to exit directly. The interactive console clears after the continuation response. Numeric input and output follow the system's culture settings; results display up to 12 significant digits.
 
 ### Conversion reference
 
-One byte contains eight bits. Using decimal SI prefixes, converting between megabits and megabytes changes the unit, not the underlying transfer rate.
+One byte contains eight bits. Decimal SI prefixes use powers of 1000. Each unit has a conversion factor in bits per second; the engine calculates `speed * (sourceFactor / targetFactor)` using double-precision arithmetic.
 
-| From | To | Calculation | Example |
-| --- | --- | --- | --- |
-| Mbps | MB/s | Divide by 8 | 100 Mbps = 12.5 MB/s |
-| MB/s | Mbps | Multiply by 8 | 25 MB/s = 200 Mbps |
+| From | To | Example |
+| --- | --- | --- |
+| Mbps | MB/s | 100 Mbps = 12.5 MB/s |
+| MB/s | Mbps | 25 MB/s = 200 Mbps |
+| Gbps | MB/s | 1 Gbps = 125 MB/s |
+| KB/s | Kbps | 1 KB/s = 8 Kbps |
+| Kbps | MB/s | 1 Kbps = 0.000125 MB/s |
 
-These results represent equivalent theoretical rates, not measured download performance. Network and protocol overhead can affect real-world throughput.
+These are equivalent theoretical rates, not measured download performance. Network and protocol overhead can affect real-world throughput.
 
 ## Known limitations
 
-Non-finite speed inputs are rejected, but sufficiently large finite speeds may still overflow during multiplication. End-of-input at the menu or speed prompt may cause repeated prompts; the continuation prompt handles end-of-input as an exit. These issues are planned for a future update.
+Non-finite speeds and conversion results (including overflow) are rejected. Double precision still has finite range and very small results can underflow to zero; formatted output is rounded to at most 12 significant digits. End-of-input at the menu, unit or speed prompt may cause repeated prompts; the continuation prompt handles end-of-input as an exit. Only decimal rate units are currently supported; data sizes and binary units are planned.
 
 ## Roadmap
 
@@ -123,11 +136,16 @@ Non-finite speed inputs are rejected, but sufficiently large finite speeds may s
 - [x] Separate menu, validation and conversion logic into dedicated classes.
 - [x] Centralise input validation and reject non-finite input values.
 - [x] Introduce a user-controlled continuation prompt and clear the console between conversions.
-- [ ] Handle end-of-input at the menu and speed prompts.
-- [ ] Support additional rate units (Kbps, KB/s, Gbps, GB/s and beyond).
+- [x] Introduce enums for menu options and supported rate units.
+- [x] Build a reusable factor-based conversion engine.
+- [x] Support Kbps, Mbps, Gbps, KB/s, MB/s and GB/s.
+- [x] Improve numeric precision and reject non-finite conversion results.
+- [x] Standardise unit labels and format output.
+- [ ] Handle end-of-input at the menu, unit and speed prompts.
+- [ ] Support further rate units if needed.
 - [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
-- [ ] Improve numeric precision and reject non-finite conversion results.
-- [ ] Add automated tests for conversion and validation.
+- [x] Extend cross-platform smoke tests to exercise all 36 unit combinations and validation.
+- [ ] Add dedicated automated unit tests for conversion and validation.
 - [ ] Explore download-time estimation and command-line arguments.
 
 ## Project structure
@@ -145,6 +163,7 @@ speed-converter/
 │   ├── Menu.cs
 │   ├── InputValidator.cs
 │   ├── SpeedConverter.cs
+│   ├── SpeedUnit.cs
 │   └── SpeedConverter.csproj
 ├── .gitignore
 ├── LICENSE
@@ -156,7 +175,7 @@ The [implementation retrospective](docs/retrospective.md) records the current de
 
 ## Releases
 
-See the [v0.1.2 release notes](docs/releases/v0.1.2.md) for modularisation and usability changes, and the [v0.1.1 release notes](docs/releases/v0.1.1.md) for earlier refactoring.
+See the [v0.1.3 release notes](docs/releases/v0.1.3.md) for the generic conversion engine and formatting improvements, the [v0.1.2 release notes](docs/releases/v0.1.2.md) for modularisation and usability changes, and the [v0.1.1 release notes](docs/releases/v0.1.1.md) for earlier refactoring.
 
 The Release workflow builds, smoke-tests and packages all four platforms before publishing a GitHub release. Change `VERSION` on `main` to a new semantic version (for example, `0.2.0`), push a `vMAJOR.MINOR.PATCH` tag, or run the Release workflow manually with a new version. The workflow refuses to overwrite an existing release or move an existing tag. The separate Build workflow continues to check pushes and pull requests.
 
