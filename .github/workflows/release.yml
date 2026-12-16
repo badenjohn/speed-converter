@@ -104,13 +104,18 @@ jobs:
       - name: Smoke test the published executable
         shell: bash
         run: |
-          output=$(printf '1\n96\n2\n25\n3\n' | "./publish/$EXECUTABLE")
+          output=$(printf '1\n96\ny\n2\n25\ny\n3\n' | "./publish/$EXECUTABLE")
           printf '%s\n' "$output"
           grep -F 'Download speed: 12 MB/s' <<< "$output"
           grep -F 'Internet speed: 200 Mbps' <<< "$output"
           grep -F 'Exiting program...' <<< "$output"
-          invalid=$(printf '1\n-1\n2\nabc\n3\n' | "./publish/$EXECUTABLE")
-          test "$(grep -cF 'Input is invalid' <<< "$invalid")" -eq 2
+          test "$(grep -cF 'Would you like to perform another conversion?' <<< "$output")" -eq 2
+          stopped=$(printf '1\n80\nmaybe\nn\n' | "./publish/$EXECUTABLE")
+          grep -F 'Download speed: 10 MB/s' <<< "$stopped"
+          grep -F 'Invalid input. Please enter Y or N.' <<< "$stopped"
+          test "$(grep -cF '=== Speed Converter' <<< "$stopped")" -eq 1
+          invalid=$(printf '1\n-1\n2\nabc\n1\nNaN\n2\nInfinity\n3\n' | "./publish/$EXECUTABLE")
+          test "$(grep -cF 'Input is invalid' <<< "$invalid")" -eq 4
       - name: Prepare package
         shell: bash
         run: |

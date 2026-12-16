@@ -33,8 +33,10 @@ The project is an evolving foundation for a more general data and transfer rate 
 
 - Bidirectional conversion between Mbps and MB/s.
 - Menu-based command-line interface.
-- Basic validation for non-numeric and negative inputs.
+- Centralised validation rejects non-numeric, negative and non-finite inputs.
 - Returns to the menu after invalid selections.
+- User-controlled continuation prompt and a clean console between conversions.
+- Dedicated menu, validation and conversion classes.
 - No third-party runtime dependencies.
 
 ## Getting started
@@ -73,7 +75,8 @@ dotnet build src/SpeedConverter/SpeedConverter.csproj --configuration Release
 Choose a conversion from the menu, then enter a non-negative numeric value.
 
 ```text
-=== Speed Converter v0.1.1 ===
+=== Speed Converter v0.1.2 ===
+------------------------
 1. Convert Mbps to MB/s
 2. Convert MB/s to Mbps
 3. Exit
@@ -89,9 +92,11 @@ Enter your internet speed in Mbps:
 100
 Internet speed: 100 Mbps
 Download speed: 12.5 MB/s
+
+Would you like to perform another conversion? (Y/N)
 ```
 
-After each conversion or invalid input, the menu is displayed again. Select option 3 to exit. Numeric input and output follow the system's culture settings.
+After each successful conversion, enter Y to return to the menu or N to exit. Invalid menu selections and speeds return to the menu. Select option 3 to exit directly. The interactive console clears after the continuation response. Numeric input and output follow the system's culture settings.
 
 ### Conversion reference
 
@@ -106,7 +111,7 @@ These results represent equivalent theoretical rates, not measured download perf
 
 ## Known limitations
 
-Non-finite speed inputs (`NaN` and positive infinity) can pass validation, and sufficiently large results may overflow. End-of-input may cause the menu to repeat indefinitely. These issues are planned for a future update.
+Non-finite speed inputs are rejected, but sufficiently large finite speeds may still overflow during multiplication. End-of-input at the menu or speed prompt may cause repeated prompts; the continuation prompt handles end-of-input as an exit. These issues are planned for a future update.
 
 ## Roadmap
 
@@ -115,12 +120,13 @@ Non-finite speed inputs (`NaN` and positive infinity) can pass validation, and s
 - [x] Continuous menu with retry and exit handling.
 - [x] Reusable menu display and input parsing functions.
 - [x] Switch-based menu selection and guard clauses.
-- [ ] Organise local functions outside the main loop.
-- [ ] Handle end-of-input and centralise input validation.
-- [ ] Extract conversion arithmetic into methods and introduce a dedicated conversion class.
+- [x] Separate menu, validation and conversion logic into dedicated classes.
+- [x] Centralise input validation and reject non-finite input values.
+- [x] Introduce a user-controlled continuation prompt and clear the console between conversions.
+- [ ] Handle end-of-input at the menu and speed prompts.
 - [ ] Support additional rate units (Kbps, KB/s, Gbps, GB/s and beyond).
 - [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
-- [ ] Improve numeric precision and reject non-finite values.
+- [ ] Improve numeric precision and reject non-finite conversion results.
 - [ ] Add automated tests for conversion and validation.
 - [ ] Explore download-time estimation and command-line arguments.
 
@@ -136,6 +142,9 @@ speed-converter/
 │   └── retrospective.md
 ├── src/SpeedConverter/
 │   ├── Program.cs
+│   ├── Menu.cs
+│   ├── InputValidator.cs
+│   ├── SpeedConverter.cs
 │   └── SpeedConverter.csproj
 ├── .gitignore
 ├── LICENSE
@@ -147,7 +156,7 @@ The [implementation retrospective](docs/retrospective.md) records the current de
 
 ## Releases
 
-See the [v0.1.1 release notes](docs/releases/v0.1.1.md) for the refactoring changes.
+See the [v0.1.2 release notes](docs/releases/v0.1.2.md) for modularisation and usability changes, and the [v0.1.1 release notes](docs/releases/v0.1.1.md) for earlier refactoring.
 
 The Release workflow builds, smoke-tests and packages all four platforms before publishing a GitHub release. Change `VERSION` on `main` to a new semantic version (for example, `0.2.0`), push a `vMAJOR.MINOR.PATCH` tag, or run the Release workflow manually with a new version. The workflow refuses to overwrite an existing release or move an existing tag. The separate Build workflow continues to check pushes and pull requests.
 

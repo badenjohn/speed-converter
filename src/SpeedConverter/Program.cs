@@ -74,6 +74,10 @@ while (isRunning)
         Menu.DisplayContinuePrompt();
         isRunning = InputValidator.ReadContinueResponse();
 
-        Console.Clear();
+        // Clear only an interactive console; automated tests pipe input and output.
+        if (!Console.IsOutputRedirected)
+        {
+            Console.Clear();
+        }
     }
 }
