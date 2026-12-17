@@ -2,16 +2,27 @@ namespace SpeedConverter;
 
 public static class InputValidator
 {
+    private static string ReadRequiredLine()
+    {
+        string? line = Console.ReadLine();
+        if (line is null)
+        {
+            throw new EndOfInputException();
+        }
+
+        return line;
+    }
+
     // Attempt to parse the user's menu selection as an integer.
     public static bool TryReadOption(out int option)
     {
-        return int.TryParse(Console.ReadLine(), out option);
+        return int.TryParse(ReadRequiredLine(), out option);
     }
 
     // Attempt to parse and validate the user's numerical speed.
     public static bool TryReadSpeed(out double speed)
     {
-        return double.TryParse(Console.ReadLine(), out speed)
+        return double.TryParse(ReadRequiredLine(), out speed)
             && double.IsFinite(speed)
             && speed >= 0;
     }
@@ -21,13 +32,13 @@ public static class InputValidator
     {
         while (true)
         {
-            string? response = Console.ReadLine()?.Trim().ToLowerInvariant();
+            string response = ReadRequiredLine().Trim().ToLowerInvariant();
 
             if (response == "y")
             {
                 return true;
             }
-            else if (response == "n" || response == null)
+            else if (response == "n")
             {
                 return false;
             }
@@ -40,11 +51,10 @@ public static class InputValidator
     public static bool TryReadSpeedUnit(out SpeedUnit unit)
     {
         bool isValid = int.TryParse(
-            Console.ReadLine(), out int selectedUnit);
+            ReadRequiredLine(), out int selectedUnit);
 
         unit = (SpeedUnit)selectedUnit;
 
         return isValid && Enum.IsDefined(unit);
     }
-
 }

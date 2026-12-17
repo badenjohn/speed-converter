@@ -11,7 +11,7 @@ public static class Menu
     // Display the menu options to the user.
     public static void DisplayMenu()
     {
-        Console.WriteLine("=== Speed Converter v0.1.3 ===");
+        Console.WriteLine("=== Speed Converter v0.1.4 ===");
         Console.WriteLine("1. Convert a speed");
         Console.WriteLine("2. Exit");
         Console.WriteLine("\nSelect an option:");
