@@ -28,7 +28,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       number: ${{ steps.version.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Validate release version
@@ -89,8 +89,8 @@ jobs:
       EXECUTABLE: ${{ matrix.executable }}
       VERSION: ${{ needs.prepare.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Publish self-contained executable
@@ -103,19 +103,55 @@ jobs:
             --output publish
       - name: Smoke test the published executable
         shell: bash
+        timeout-minutes: 3
         run: |
-          output=$(printf '1\n96\ny\n2\n25\ny\n3\n' | "./publish/$EXECUTABLE")
-          printf '%s\n' "$output"
-          grep -F 'Download speed: 12 MB/s' <<< "$output"
-          grep -F 'Internet speed: 200 Mbps' <<< "$output"
+          # Every target/source pair: choose an input equal to the target factor,
+          # so the expected output is the source factor in the target unit.
+          factors=(1000 1000000 1000000000 8000 8000000 8000000000)
+          labels=(Kbps Mbps Gbps KB/s MB/s GB/s)
+          output=$(
+            {
+              for source in "${!factors[@]}"; do
+                for target in "${!factors[@]}"; do
+                  printf '1\n%s\n%s\n%s\ny\n' "$((source + 1))" "${factors[$target]}" "$((target + 1))"
+                done
+              done
+              printf '2\n'
+            } | "./publish/$EXECUTABLE" | tr -d '\r'
+          )
+          expected=$(
+            for source in "${!factors[@]}"; do
+              for target in "${!factors[@]}"; do
+                printf 'Converted speed: %s %s\n' "${factors[$source]}" "${labels[$target]}"
+              done
+            done
+          )
+          actual=$(grep '^Converted speed: ' <<< "$output")
+          diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual")
+          test "$(grep -cF 'Would you like to perform another conversion?' <<< "$output")" -eq 36
           grep -F 'Exiting program...' <<< "$output"
-          test "$(grep -cF 'Would you like to perform another conversion?' <<< "$output")" -eq 2
-          stopped=$(printf '1\n80\nmaybe\nn\n' | "./publish/$EXECUTABLE")
-          grep -F 'Download speed: 10 MB/s' <<< "$stopped"
+          echo 'All 36 source/target combinations passed.'
+
+          examples=$(printf '1\n3\n1\n5\ny\n1\n2\n100\n5\ny\n1\n5\n25\n2\ny\n1\n1\n1\n5\ny\n1\n2\n0\n6\ny\n2\n' | "./publish/$EXECUTABLE" | tr -d '\r')
+          grep -Fx 'Converted speed: 125 MB/s' <<< "$examples"
+          grep -Fx 'Converted speed: 12.5 MB/s' <<< "$examples"
+          grep -Fx 'Converted speed: 200 Mbps' <<< "$examples"
+          grep -Fx 'Converted speed: 0.000125 MB/s' <<< "$examples"
+          grep -Fx 'Converted speed: 0 GB/s' <<< "$examples"
+
+          stopped=$(printf '1\n2\n80\n5\nmaybe\nn\n' | "./publish/$EXECUTABLE" | tr -d '\r')
+          grep -Fx 'Converted speed: 10 MB/s' <<< "$stopped"
           grep -F 'Invalid input. Please enter Y or N.' <<< "$stopped"
           test "$(grep -cF '=== Speed Converter' <<< "$stopped")" -eq 1
-          invalid=$(printf '1\n-1\n2\nabc\n1\nNaN\n2\nInfinity\n3\n' | "./publish/$EXECUTABLE")
-          test "$(grep -cF 'Input is invalid' <<< "$invalid")" -eq 4
+
+          invalid=$(printf 'abc\n99\n1\n99\n1\n2\n-1\n1\n2\nabc\n1\n2\nNaN\n1\n2\nInfinity\n1\n2\n100\n99\n1\n6\n1e308\n1\n2\n' | "./publish/$EXECUTABLE" | tr -d '\r')
+          grep -Fx 'Invalid menu input.' <<< "$invalid"
+          grep -Fx 'Invalid menu option.' <<< "$invalid"
+          grep -Fx 'Invalid source unit.' <<< "$invalid"
+          grep -Fx 'Invalid target unit.' <<< "$invalid"
+          test "$(grep -cFx 'Invalid speed.' <<< "$invalid")" -eq 4
+          grep -Fx 'Invalid conversion result.' <<< "$invalid"
+          grep -F 'Exiting program...' <<< "$invalid"
       - name: Prepare package
         shell: bash
         run: |
@@ -131,7 +167,7 @@ jobs:
         run: |
           chmod +x "package/$EXECUTABLE"
           tar -czf "assets/SpeedConverter-$RID.tar.gz" -C package .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: speed-converter-${{ matrix.rid }}
           path: assets/SpeedConverter-*
@@ -146,10 +182,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.prepare.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           pattern: speed-converter-*
           path: release-assets
