@@ -141,7 +141,7 @@ Non-finite speeds and conversion results (including overflow) are rejected. Doub
 - [x] Support Kbps, Mbps, Gbps, KB/s, MB/s and GB/s.
 - [x] Improve numeric precision and reject non-finite conversion results.
 - [x] Standardise unit labels and format output.
-- [ ] Handle end-of-input at the menu, unit and speed prompts.
+- [x] Handle end-of-input at the menu, unit and speed prompts.
 - [ ] Support further rate units if needed.
 - [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
 - [x] Extend cross-platform smoke tests to exercise all 36 unit combinations and validation.
