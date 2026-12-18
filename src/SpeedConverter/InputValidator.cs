@@ -22,9 +22,31 @@ public static class InputValidator
     // Attempt to parse and validate the user's numerical speed.
     public static bool TryReadSpeed(out double speed)
     {
-        return double.TryParse(ReadRequiredLine(), out speed)
-            && double.IsFinite(speed)
-            && speed >= 0;
+        return TryReadNonNegativeNumber(out speed);
+    }
+
+    public static bool TryReadPositiveSpeed(out double speed)
+    {
+        return TryReadSpeed(out speed) && speed > 0;
+    }
+
+    public static bool TryReadDataSize(out double size)
+    {
+        return TryReadNonNegativeNumber(out size);
+    }
+
+    private static bool TryReadNonNegativeNumber(out double value)
+    {
+        return double.TryParse(ReadRequiredLine(), out value)
+            && double.IsFinite(value)
+            && value >= 0;
+    }
+
+    public static bool TryReadDataSizeUnit(out DataSizeUnit unit)
+    {
+        bool isValid = TryReadOption(out int selectedUnit);
+        unit = (DataSizeUnit)selectedUnit;
+        return isValid && Enum.IsDefined(unit);
     }
 
     // Read and validate the user's continuation response.
