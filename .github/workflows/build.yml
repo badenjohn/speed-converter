@@ -20,3 +20,8 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet restore src/SpeedConverter/SpeedConverter.csproj
       - run: dotnet build src/SpeedConverter/SpeedConverter.csproj --configuration Release --no-restore
+      - name: Run automated unit tests
+        run: dotnet test tests/SpeedConverter.Tests/SpeedConverter.Tests.csproj --configuration Release
+      - name: Smoke test console application
+        timeout-minutes: 3
+        run: bash tests/smoke-test.sh dotnet src/SpeedConverter/bin/Release/net10.0/SpeedConverter.dll

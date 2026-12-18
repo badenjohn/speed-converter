@@ -27,11 +27,13 @@
 
 Speed Converter is a C# console application for converting between common network transfer rate units. The current implementation supports six decimal network transfer rate units: Kbps, Mbps, Gbps, KB/s, MB/s and GB/s. Convert between any source and target unit.
 
-The project is an evolving foundation for a more general data and transfer rate converter. The generic conversion engine provides a foundation for additional units, data-size conversions and download-time estimation.
+Convert decimal data sizes between B, KB, MB, GB and TB, or estimate how long a file will take to download at a given transfer rate.
 
 ### Current features
 
 - Six supported rate units and all 36 source/target combinations.
+- Five decimal data-size units and all 25 source/target combinations.
+- Download-time estimates for any supported file-size and transfer-rate unit.
 - A reusable, enum-driven conversion engine using bits per second as the common reference.
 - Double-precision arithmetic with finite-result validation.
 - Readable unit abbreviations and formatted conversion results.
@@ -40,6 +42,7 @@ The project is an evolving foundation for a more general data and transfer rate 
 - Validates source and target unit choices and returns to the menu after invalid selections.
 - User-controlled continuation prompt and a clean console between conversions.
 - Dedicated menu, validation and conversion classes.
+- Clean exit on end-of-input at every prompt.
 - No third-party runtime dependencies.
 
 ## Getting started
@@ -75,13 +78,17 @@ dotnet build src/SpeedConverter/SpeedConverter.csproj --configuration Release
 
 ## Usage
 
-Choose option 1, select a source unit, enter a finite non-negative speed, then select a target unit.
-
 ```text
-=== Speed Converter v0.1.3 ===
+=== Speed Converter v0.2.0 ===
 1. Convert a speed
-2. Exit
+2. Estimate download time
+3. Convert a data size
+4. Exit
 ```
+
+### Convert a speed
+
+Choose option 1, select a source unit, enter a finite non-negative speed, then select a target unit.
 
 Available source and target units:
 
@@ -106,7 +113,39 @@ Converted speed: 125 MB/s
 Would you like to perform another conversion? (Y/N)
 ```
 
-After each successful conversion, enter Y to return to the menu or N to exit. Invalid menu selections, speeds and unit selections return to the main menu. Select option 2 to exit directly. The interactive console clears after the continuation response. Numeric input and output follow the system's culture settings; results display up to 12 significant digits.
+### Estimate download time
+
+Choose option 2, select a file-size unit, enter the file size, select the transfer-rate unit and enter the transfer rate. The file size can be zero; the rate must be finite and greater than zero.
+
+For example, a 10 GB file at 100 Mbps:
+
+```text
+=== Download Time Estimate ===
+-------------------------
+File size: 10 GB
+Transfer rate: 100 Mbps
+Estimated download time: 13m 20s
+Assumes a constant transfer rate without overhead.
+-------------------------
+```
+
+The calculation divides file size in bits by the transfer rate in bits per second. The estimate displays whole days, hours, minutes and seconds, or "Less than 1 second" for a positive file size with a subsecond duration.
+
+### Convert a data size
+
+Choose option 3, select a source unit, enter a finite non-negative size, then select a target unit.
+
+| Option | Unit | Equivalent bytes |
+| --- | --- | ---: |
+| 1 | B | 1 |
+| 2 | KB | 1,000 |
+| 3 | MB | 1,000,000 |
+| 4 | GB | 1,000,000,000 |
+| 5 | TB | 1,000,000,000,000 |
+
+For example, 2.5 GB = 2,500 MB. These are decimal units, not binary units.
+
+After each successful calculation, enter Y to return to the menu or N to exit. Invalid input returns to the main menu. Select option 4 to exit directly. End-of-input exits cleanly at every prompt. The interactive console clears after the continuation response. Numeric input and output follow the system's culture settings; conversion results display up to 12 significant digits.
 
 ### Conversion reference
 
@@ -124,7 +163,7 @@ These are equivalent theoretical rates, not measured download performance. Netwo
 
 ## Known limitations
 
-Non-finite speeds and conversion results (including overflow) are rejected. Double precision still has finite range and very small results can underflow to zero; formatted output is rounded to at most 12 significant digits. End-of-input at the menu, unit or speed prompt may cause repeated prompts; the continuation prompt handles end-of-input as an exit. Only decimal rate units are currently supported; data sizes and binary units are planned.
+Non-finite inputs and conversion results (including overflow) are rejected. Double precision still has finite range and very small results can underflow to zero. Estimates outside the range of `TimeSpan` are rejected. Download times assume a constant transfer rate without overhead and are shown to whole seconds. Only decimal units are supported; binary units are planned.
 
 ## Roadmap
 
@@ -143,10 +182,22 @@ Non-finite speeds and conversion results (including overflow) are rejected. Doub
 - [x] Standardise unit labels and format output.
 - [x] Handle end-of-input at the menu, unit and speed prompts.
 - [ ] Support further rate units if needed.
-- [ ] Support data size conversions (B, KB, MB, GB, TB and binary units such as KiB and MiB).
-- [x] Extend cross-platform smoke tests to exercise all 36 unit combinations and validation.
-- [ ] Add dedicated automated unit tests for conversion and validation.
-- [ ] Explore download-time estimation and command-line arguments.
+- [x] Support decimal data-size conversions (B, KB, MB, GB and TB).
+- [x] Estimate download time from file size and transfer rate.
+- [ ] Support binary data-size units such as KiB and MiB.
+- [x] Exercise all rate and data-size pairs, download estimates, invalid inputs and end-of-input in cross-platform smoke tests.
+- [x] Add dedicated automated unit tests for conversion, validation and download-time estimation.
+- [ ] Explore command-line arguments.
+
+## Tests
+
+Run the automated unit tests with the .NET 10 SDK:
+
+```sh
+dotnet test tests/SpeedConverter.Tests/SpeedConverter.Tests.csproj --configuration Release
+```
+
+The Build workflow runs the unit tests and console smoke tests. The Release workflow also smoke-tests each published executable on Windows, Linux and macOS.
 
 ## Project structure
 
@@ -162,9 +213,16 @@ speed-converter/
 │   ├── Program.cs
 │   ├── Menu.cs
 │   ├── InputValidator.cs
+│   ├── EndOfInputException.cs
 │   ├── SpeedConverter.cs
 │   ├── SpeedUnit.cs
+│   ├── DataSizeConverter.cs
+│   ├── DataSizeUnit.cs
+│   ├── DownloadTimeEstimator.cs
 │   └── SpeedConverter.csproj
+├── tests/
+│   ├── SpeedConverter.Tests/
+│   └── smoke-test.sh
 ├── .gitignore
 ├── LICENSE
 ├── README.md
@@ -175,7 +233,7 @@ The [implementation retrospective](docs/retrospective.md) records the current de
 
 ## Releases
 
-See the [v0.1.3 release notes](docs/releases/v0.1.3.md) for the generic conversion engine and formatting improvements, the [v0.1.2 release notes](docs/releases/v0.1.2.md) for modularisation and usability changes, and the [v0.1.1 release notes](docs/releases/v0.1.1.md) for earlier refactoring.
+See the [v0.2.0 release notes](docs/releases/v0.2.0.md) for data-size conversions and download-time estimation. Earlier releases include the [v0.1.3 release notes](docs/releases/v0.1.3.md) for the generic conversion engine and formatting improvements, the [v0.1.2 release notes](docs/releases/v0.1.2.md) for modularisation and usability changes, and the [v0.1.1 release notes](docs/releases/v0.1.1.md) for earlier refactoring.
 
 The Release workflow builds, smoke-tests and packages all four platforms before publishing a GitHub release. Change `VERSION` on `main` to a new semantic version (for example, `0.2.0`), push a `vMAJOR.MINOR.PATCH` tag, or run the Release workflow manually with a new version. The workflow refuses to overwrite an existing release or move an existing tag. The separate Build workflow continues to check pushes and pull requests.
 

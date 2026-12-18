@@ -1,5 +1,7 @@
 # Implementation retrospective
 
+The original assessment below describes v0.1.3. See the v0.2.0 update at the end for changes to the implementation and known limitations.
+
 ## Current implementation
 
 The v0.1.3 implementation retains the separation of concerns established in v0.1.2. `Program.cs` coordinates `Menu`, `InputValidator`, and `SpeedConv`; `SpeedUnit.cs` defines the six available units. The user's source unit, speed and target unit are passed to a single conversion method. The main menu has two choices (convert and exit), and successful conversions retain the Y/N continuation prompt.
@@ -49,3 +51,13 @@ Also verify invalid source and target choices, incorrect Y/N responses, direct e
 4. Explore command-line arguments or a richer interface only if useful.
 
 The goal is incremental development rather than replacing a small working program with unnecessary complexity.
+
+## v0.2.0 update
+
+End-of-input handling was fixed in v0.1.4. The new menu supports three operations: speed conversion, download-time estimation and data-size conversion; option 4 exits.
+
+Data sizes use a separate enum and a byte-based factor table. Transfer rates retain the bit-per-second factors. The download-time estimator uses both tables to calculate a theoretical duration without duplicating factors. The console validates finite non-negative sizes and strictly positive rates, and rejects durations outside the supported `TimeSpan` range.
+
+The automated unit tests cover all 36 speed pairs, all 25 data-size pairs, representative download times and input validation. Console smoke tests exercise both new operations, invalid inputs and end-of-input at every prompt.
+
+Next steps: binary units, additional boundary and locale tests, and command-line arguments if useful. The API remains a future option.

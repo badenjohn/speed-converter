@@ -12,7 +12,7 @@ public static class SpeedConv
 
         return speed * (sourceFactor / targetFactor);
     }
-    private static double GetConversionFactor(SpeedUnit unit)
+    internal static double GetConversionFactor(SpeedUnit unit)
     {
         switch (unit)
         {
